@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { BLOG_SITES, DEFAULT_BLOG_SITE } from "../blog-sites.mjs";
 
 const serviceSchema = new mongoose.Schema(
   {
@@ -25,6 +26,11 @@ const postSchema = new mongoose.Schema(
     readTime: { type: String, default: "5 min read" },
     featured: { type: Boolean, default: false },
     published: { type: Boolean, default: true },
+    sites: {
+      type: [{ type: String, enum: BLOG_SITES }],
+      default: () => [DEFAULT_BLOG_SITE],
+      validate: (sites) => Array.isArray(sites) && sites.length > 0,
+    },
     author: { type: String, default: "Thinklyedu" },
     service: { type: serviceSchema, default: { label: "", href: "" } },
     content: {
@@ -36,5 +42,6 @@ const postSchema = new mongoose.Schema(
 );
 
 postSchema.index({ category: 1, published: 1 });
+postSchema.index({ sites: 1, published: 1 });
 
 export default mongoose.models.Post || mongoose.model("Post", postSchema);

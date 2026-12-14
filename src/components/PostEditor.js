@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { CATEGORIES } from "@/lib/blog-data";
+import { BLOG_SITE_LABELS, DEFAULT_BLOG_SITE } from "../../server/blog-sites.mjs";
 import { adminRequest, clearToken, isAuthError, uploadImage } from "@/lib/blog-api";
 import {
   pageStyle,
@@ -39,6 +40,7 @@ const emptyPost = {
   readTime: "5 min read",
   featured: false,
   published: true,
+  sites: [DEFAULT_BLOG_SITE],
   author: "Thinklyedu",
   service: { label: "", href: "" },
   content: [emptyBlock()],
@@ -171,6 +173,10 @@ export default function PostEditor({ postId }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!form.sites.length) {
+      setError("Select at least one publishing website.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -459,6 +465,25 @@ export default function PostEditor({ postId }) {
                   placeholder="/services/website"
                 />
               </div>
+              <fieldset style={{ gridColumn: "1 / -1", border: 0, margin: 0, padding: 0 }}>
+                <legend style={labelStyle}>Publishing websites</legend>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+                  {Object.entries(BLOG_SITE_LABELS).map(([site, label]) => (
+                    <label key={site} style={{ display: "flex", alignItems: "center", gap: 8, color: "#CBD5E1", fontSize: 14 }}>
+                      <input
+                        type="checkbox"
+                        checked={form.sites.includes(site)}
+                        onChange={(event) => setField(
+                          "sites",
+                          event.target.checked ? [...form.sites, site] : form.sites.filter((value) => value !== site),
+                        )}
+                        style={{ width: 16, height: 16, accentColor: "#22C55E" }}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <div style={{ display: "flex", gap: 24, flexWrap: "wrap", gridColumn: "1 / -1" }}>
                 <label style={{ display: "flex", alignItems: "center", gap: 10, color: "#CBD5E1", fontSize: 14 }}>
                   <input

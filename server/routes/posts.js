@@ -1,5 +1,6 @@
 import express from "express";
 import Post from "../models/Post.js";
+import { BLOG_SITES, DEFAULT_BLOG_SITE } from "../blog-sites.mjs";
 import { authRequired } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -48,18 +49,36 @@ function today() {
   return new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
+function siteFilter(site) {
+  if (site === DEFAULT_BLOG_SITE) {
+    return { $or: [{ sites: site }, { sites: { $exists: false } }] };
+  }
+  return { sites: site };
+}
+
+function validateSites(value) {
+  if (!Array.isArray(value) || !value.length || value.some((site) => !BLOG_SITES.includes(site))) {
+    return null;
+  }
+  return [...new Set(value)];
+}
+
 router.get("/", async (req, res) => {
+  const site = req.query.site ?? DEFAULT_BLOG_SITE;
+  if (!BLOG_SITES.includes(site)) return res.status(400).json({ message: "Unknown blog website" });
   try {
-    const query = { published: true };
+    const query = { published: true, ...siteFilter(site) };
     if (req.query.category && req.query.category !== "All") {
       query.category = String(req.query.category);
     }
     if (req.query.q) {
       const q = String(req.query.q);
-      query.$or = [
-        { title: { $regex: q, $options: "i" } },
-        { excerpt: { $regex: q, $options: "i" } },
-      ];
+      query.$and = [{
+        $or: [
+          { title: { $regex: q, $options: "i" } },
+          { excerpt: { $regex: q, $options: "i" } },
+        ],
+      }];
     }
     const posts = await Post.find(query).sort({ featured: -1, createdAt: -1 }).lean();
     res.json(posts);
@@ -88,12 +107,14 @@ router.get("/admin/:id", authRequired, async (req, res) => {
 });
 
 router.get("/:slug", async (req, res) => {
+  const site = req.query.site ?? DEFAULT_BLOG_SITE;
+  if (!BLOG_SITES.includes(site)) return res.status(400).json({ message: "Unknown blog website" });
   try {
-    const post = await Post.findOne({ slug: req.params.slug, published: true }).lean();
+    const post = await Post.findOne({ slug: req.params.slug, published: true, ...siteFilter(site) }).lean();
     if (!post) return res.status(404).json({ message: "Post not found" });
     res.json(post);
-  } catch {
-    res.status(404).json({ message: "Post not found" });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch post", error: error.message });
   }
 });
 
@@ -103,6 +124,9 @@ router.post("/", authRequired, async (req, res) => {
     if (!body.title || !String(body.title).trim()) {
       return res.status(400).json({ message: "Title is required" });
     }
+
+    const sites = body.sites === undefined ? [DEFAULT_BLOG_SITE] : validateSites(body.sites);
+    if (!sites) return res.status(400).json({ message: "Select at least one valid publishing website" });
 
     let slug = slugify(body.slug || body.title);
     if (!slug) slug = `post-${Date.now()}`;
@@ -118,6 +142,7 @@ router.post("/", authRequired, async (req, res) => {
       readTime: String(body.readTime || "5 min read"),
       featured: Boolean(body.featured),
       published: body.published !== false,
+      sites,
       author: String(body.author || "Thinklyedu"),
       service: {
         label: String(body.service?.label || ""),
@@ -140,6 +165,10 @@ router.put("/:id", authRequired, async (req, res) => {
     }
 
     const update = {};
+    if (body.sites !== undefined) {
+      update.sites = validateSites(body.sites);
+      if (!update.sites) return res.status(400).json({ message: "Select at least one valid publishing website" });
+    }
     for (const key of [
       "title",
       "excerpt",

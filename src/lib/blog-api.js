@@ -24,7 +24,11 @@ export function isAuthError(error) {
 
 async function parseResponse(res) {
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const error = new Error(data.message || `Request failed (${res.status})`);
+    error.status = res.status;
+    throw error;
+  }
   return data;
 }
 
@@ -72,7 +76,8 @@ export async function fetchPosts() {
 export async function fetchPostBySlug(slug) {
   try {
     return await publicRequest(`/api/posts/${encodeURIComponent(slug)}`);
-  } catch {
+  } catch (error) {
+    if (error.status === 404) return null;
     return POSTS.find((post) => post.slug === slug) || null;
   }
 }

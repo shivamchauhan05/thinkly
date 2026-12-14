@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, BookOpen, Edit3, LogOut, Plus, Trash2 } from "lucide-react";
 import { adminRequest, clearToken, isAuthError } from "@/lib/blog-api";
+import { BLOG_SITE_LABELS, DEFAULT_BLOG_SITE } from "../../../server/blog-sites.mjs";
 import {
   pageStyle,
   panelStyle,
@@ -170,17 +171,19 @@ export default function AdminDashboardPage() {
                       </span>
                     </div>
                     <p style={{ color: "#64748B", fontSize: 12, margin: "6px 0 0" }}>
-                      {post.category} · {post.date} · /blog/{post.slug}
+                      {post.category} · {post.date} · {(post.sites ?? [DEFAULT_BLOG_SITE]).map((site) => BLOG_SITE_LABELS[site]).join(", ")} · /blog/{post.slug}
                     </p>
                   </div>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    <Link
-                      href={`/blog/${post.slug}`}
-                      target="_blank"
-                      style={{ ...ghostButton, padding: "9px 12px", textDecoration: "none", fontSize: 12 }}
-                    >
-                      View
-                    </Link>
+                    {post.published !== false && (post.sites ?? [DEFAULT_BLOG_SITE]).includes(DEFAULT_BLOG_SITE) && (
+                      <Link
+                        href={`/blog/${post.slug}`}
+                        target="_blank"
+                        style={{ ...ghostButton, padding: "9px 12px", textDecoration: "none", fontSize: 12 }}
+                      >
+                        View on ThinklyEdu
+                      </Link>
+                    )}
                     <Link
                       href={`/admin/posts/${post._id}`}
                       style={{ ...ghostButton, padding: "9px 12px", textDecoration: "none", fontSize: 12 }}
