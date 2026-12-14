@@ -54,9 +54,9 @@ const blockTypes = [
   ["image", "Image"],
 ];
 
-export default function PostEditor({ postId }) {
+export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) {
   const router = useRouter();
-  const [form, setForm] = useState(emptyPost);
+  const [form, setForm] = useState(() => ({ ...emptyPost, sites: [initialSite] }));
   const [slugTouched, setSlugTouched] = useState(false);
   const [loading, setLoading] = useState(Boolean(postId));
   const [saving, setSaving] = useState(false);

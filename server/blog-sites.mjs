@@ -2,7 +2,7 @@ export const DEFAULT_BLOG_SITE = "thinkly";
 
 export const BLOG_SITE_LABELS = Object.freeze({
   thinkly: "ThinklyEdu",
-  education: "Thinkly Tutor",
+  education: "Education (Thinkly Tutor)",
   "royal-wood-work": "Royal Wood Work",
 });
 

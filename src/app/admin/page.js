@@ -3,45 +3,115 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BookOpen, Edit3, LogOut, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, Edit3, LogOut, Plus, Trash2 } from "lucide-react";
 import { adminRequest, clearToken, isAuthError } from "@/lib/blog-api";
 import { BLOG_SITE_LABELS, DEFAULT_BLOG_SITE } from "../../../server/blog-sites.mjs";
-import {
-  pageStyle,
-  panelStyle,
-  primaryButton,
-  ghostButton,
-  dangerButton,
-  tagStyle,
-} from "@/lib/admin-styles";
+import { dangerButton, ghostButton, pageStyle, panelStyle, primaryButton, tagStyle } from "@/lib/admin-styles";
+import styles from "./dashboard.module.css";
+
+const siteEntries = Object.entries(BLOG_SITE_LABELS);
+const smallButton = { ...ghostButton, padding: "9px 12px", fontSize: 12 };
+const dashboardPanel = { ...panelStyle, padding: "clamp(18px, 4vw, 28px)" };
+
+function postSites(post) {
+  return post.sites ?? [DEFAULT_BLOG_SITE];
+}
+
+function WebsiteSection({ site, label, posts, published, loading, unavailable, onDelete }) {
+  const ready = !loading && !unavailable;
+  const drafts = posts.length - published;
+
+  return (
+    <section id={`site-${site}`} aria-labelledby={`heading-${site}`} tabIndex={-1} style={dashboardPanel} className={styles.site}>
+      <header className={styles.sectionHeader}>
+        <div>
+          <h2 id={`heading-${site}`}>{label}</h2>
+          {ready && (
+            <p>{published} published · {drafts} {drafts === 1 ? "draft" : "drafts"}</p>
+          )}
+        </div>
+        <Link
+          href={{ pathname: "/admin/posts/new", query: { site } }}
+          aria-label={`New article for ${label}`}
+          style={{ ...smallButton, textDecoration: "none" }}
+        >
+          <Plus size={15} aria-hidden="true" /> New article
+        </Link>
+      </header>
+
+      {loading && <p className={styles.empty}>Loading articles…</p>}
+      {ready && posts.length === 0 && <p className={styles.empty}>No articles for this website yet.</p>}
+      {ready && posts.length > 0 && (
+        <ul className={styles.posts}>
+          {posts.map((post) => {
+            const live = post.published !== false;
+            return (
+              <li key={post._id} className={styles.post}>
+                <div className={styles.details}>
+                  <div className={styles.titleRow}>
+                    <h3>{post.title}</h3>
+                    <span style={tagStyle} className={live ? styles.live : styles.draft}>
+                      {live ? "LIVE" : "DRAFT"}
+                    </span>
+                  </div>
+                  <p>{[post.category, post.date, `/blog/${post.slug}`].filter(Boolean).join(" · ")}</p>
+                </div>
+                <div className={styles.actions}>
+                  {live && site === DEFAULT_BLOG_SITE && (
+                    <Link href={`/blog/${post.slug}`} target="_blank" style={{ ...smallButton, textDecoration: "none" }}>
+                      View on ThinklyEdu
+                    </Link>
+                  )}
+                  <Link href={`/admin/posts/${post._id}`} style={{ ...smallButton, textDecoration: "none" }}>
+                    <Edit3 size={14} aria-hidden="true" /> Edit
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => onDelete(post)}
+                    style={{ ...dangerButton, padding: smallButton.padding, fontSize: smallButton.fontSize }}
+                  >
+                    <Trash2 size={14} aria-hidden="true" /> Delete
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     adminRequest("/api/posts/admin")
       .then(setPosts)
-      .catch((err) => {
-        if (isAuthError(err)) {
+      .catch((error) => {
+        if (isAuthError(error)) {
           clearToken();
           router.replace("/admin/login");
           return;
         }
-        setError(err.message);
+        setLoadError(error.message);
       })
       .finally(() => setLoading(false));
   }, [router]);
 
   async function handleDelete(post) {
-    if (!window.confirm(`Are you sure you want to delete "${post.title}"?`)) return;
+    const websites = postSites(post).map((site) => BLOG_SITE_LABELS[site]).join(", ");
+    if (!window.confirm(`Delete "${post.title}" from ${websites}?`)) return;
+    setDeleteError("");
     try {
       await adminRequest(`/api/posts/${post._id}`, { method: "DELETE" });
       setPosts((current) => current.filter((item) => item._id !== post._id));
-    } catch (err) {
-      setError(err.message);
+    } catch (error) {
+      setDeleteError(error.message);
     }
   }
 
@@ -50,157 +120,57 @@ export default function AdminDashboardPage() {
     router.replace("/admin/login");
   }
 
-  const published = posts.filter((post) => post.published !== false).length;
+  const sections = siteEntries.map(([site, label]) => {
+    const sitePosts = posts.filter((post) => postSites(post).includes(site));
+    return { site, label, posts: sitePosts, published: sitePosts.filter((post) => post.published !== false).length };
+  });
 
   return (
     <main style={pageStyle}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');`}</style>
-      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 20,
-            marginBottom: 36,
-          }}
-        >
+      <div className={styles.container}>
+        <header className={styles.header}>
           <div>
-            <Link
-              href="/blog"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                color: "#4ADE80",
-                fontSize: 12,
-                fontFamily: "'JetBrains Mono', ui-monospace, monospace",
-                textDecoration: "none",
-                marginBottom: 14,
-              }}
-            >
-              <ArrowLeft size={14} /> /blog
+            <Link href="/blog" className={styles.back}>
+              <ArrowLeft size={14} aria-hidden="true" /> /blog
             </Link>
-            <h1 style={{ fontSize: "clamp(28px,4vw,38px)", fontWeight: 900, margin: "0 0 8px" }}>
-             Blog Manager
-            </h1>
-            <p style={{ color: "#94A3B8", fontSize: 14, margin: 0 }}>
-              Create, edit, and publish articles.
-            </p>
+            <h1>Blog Manager</h1>
+            <p>Create, edit, and publish articles.</p>
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button onClick={handleLogout} style={ghostButton}>
-              <LogOut size={15} /> Logout
+          <div className={styles.actions}>
+            <button type="button" onClick={handleLogout} style={ghostButton}>
+              <LogOut size={15} aria-hidden="true" /> Logout
             </button>
             <Link href="/admin/posts/new" style={{ ...primaryButton, textDecoration: "none" }}>
-              <Plus size={16} /> New article
+              <Plus size={16} aria-hidden="true" /> New article
             </Link>
           </div>
-        </div>
+        </header>
 
-        <div
-          className="rx-stack"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3,1fr)",
-            gap: 16,
-            marginBottom: 28,
-          }}
-        >
-          {[
-            ["Total articles", posts.length, "#4ADE80"],
-            ["Published", published, "#22C55E"],
-            ["Drafts", posts.length - published, "#94A3B8"],
-          ].map(([label, value, color]) => (
-            <div key={label} style={panelStyle}>
-              <p style={{ color: "#94A3B8", fontSize: 12, margin: "0 0 8px" }}>{label}</p>
-              <p style={{ color, fontSize: 30, fontWeight: 900, margin: 0 }}>{value}</p>
-            </div>
+        <nav aria-label="Blog websites" className={styles.jumpLinks}>
+          {sections.map(({ site, label, posts: sitePosts }) => (
+            <a key={site} href={`#site-${site}`} style={dashboardPanel} className={styles.jumpLink}>
+              <span>{label}</span>
+              <ArrowDown size={15} aria-hidden="true" />
+              <span className={styles.articleCount}>
+                {loading || loadError ? "—" : `${sitePosts.length} ${sitePosts.length === 1 ? "article" : "articles"}`}
+              </span>
+            </a>
           ))}
-        </div>
+        </nav>
 
-        {error && <p style={{ color: "#FCA5A5", fontSize: 13, marginBottom: 16 }}>{error}</p>}
+        {(loadError || deleteError) && <p role="alert" className={styles.error}>{loadError || deleteError}</p>}
 
-        <div style={panelStyle}>
-          {loading ? (
-            <p style={{ color: "#94A3B8", fontSize: 14 }}>Loading articles...</p>
-          ) : posts.length === 0 ? (
-            <div style={{ textAlign: "center", padding: "40px 0" }}>
-              <BookOpen size={32} color="#4ADE80" />
-              <p style={{ color: "#94A3B8", fontSize: 14, marginTop: 16 }}>
-                No articles yet. Create your first article.
-              </p>
-            </div>
-          ) : (
-            <div style={{ display: "grid", gap: 12 }}>
-              {posts.map((post) => (
-                <div
-                  key={post._id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 16,
-                    flexWrap: "wrap",
-                    padding: "16px 18px",
-                    borderRadius: 12,
-                    background: "rgba(5,11,22,0.6)",
-                    border: "1px solid rgba(255,255,255,0.07)",
-                  }}
-                >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                      <span
-                        style={{
-                          color: "#F8FAFC",
-                          fontSize: 15,
-                          fontWeight: 700,
-                        }}
-                      >
-                        {post.title}
-                      </span>
-                      <span
-                        style={{
-                          ...tagStyle,
-                          background: post.published !== false ? "rgba(34,197,94,0.12)" : "rgba(148,163,184,0.12)",
-                          color: post.published !== false ? "#4ADE80" : "#94A3B8",
-                        }}
-                      >
-                        {post.published !== false ? "LIVE" : "DRAFT"}
-                      </span>
-                    </div>
-                    <p style={{ color: "#64748B", fontSize: 12, margin: "6px 0 0" }}>
-                      {post.category} · {post.date} · {(post.sites ?? [DEFAULT_BLOG_SITE]).map((site) => BLOG_SITE_LABELS[site]).join(", ")} · /blog/{post.slug}
-                    </p>
-                  </div>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                    {post.published !== false && (post.sites ?? [DEFAULT_BLOG_SITE]).includes(DEFAULT_BLOG_SITE) && (
-                      <Link
-                        href={`/blog/${post.slug}`}
-                        target="_blank"
-                        style={{ ...ghostButton, padding: "9px 12px", textDecoration: "none", fontSize: 12 }}
-                      >
-                        View on ThinklyEdu
-                      </Link>
-                    )}
-                    <Link
-                      href={`/admin/posts/${post._id}`}
-                      style={{ ...ghostButton, padding: "9px 12px", textDecoration: "none", fontSize: 12 }}
-                    >
-                      <Edit3 size={14} /> Edit
-                    </Link>
-                    <button
-                      onClick={() => handleDelete(post)}
-                      style={{ ...dangerButton, padding: "9px 12px", fontSize: 12 }}
-                    >
-                      <Trash2 size={14} /> Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+        <div className={styles.sections} aria-busy={loading}>
+          {sections.map((section) => (
+            <WebsiteSection
+              key={section.site}
+              {...section}
+              loading={loading}
+              unavailable={Boolean(loadError)}
+              onDelete={handleDelete}
+            />
+          ))}
         </div>
       </div>
     </main>
