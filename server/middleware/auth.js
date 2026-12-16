@@ -9,10 +9,25 @@ export function authRequired(req, res, next) {
   }
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.admin = payload;
-    next();
+    const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    if (!payload?.id || !payload.email) {
+      return res.status(401).json({ message: "Session expired, please login again" });
+    }
+    req.account = { ...payload, role: payload.role ?? "admin" };
   } catch {
     return res.status(401).json({ message: "Session expired, please login again" });
   }
+  next();
 }
+
+export function requireRole(role) {
+  return (req, res, next) => authRequired(req, res, () => {
+    if (req.account.role !== role) {
+      return res.status(403).json({ message: "This account cannot access this portal" });
+    }
+    next();
+  });
+}
+
+export const adminRequired = requireRole("admin");
+export const internRequired = requireRole("intern");

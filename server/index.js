@@ -5,6 +5,9 @@ import mongoose from "mongoose";
 import authRoutes from "./routes/auth.js";
 import postRoutes from "./routes/posts.js";
 import uploadRoutes from "./routes/uploads.js";
+import portalRoutes from "./routes/portal.js";
+import Admin from "./models/Admin.js";
+import PortalDocument from "./models/PortalDocument.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -20,6 +23,7 @@ app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/auth", authRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/uploads", uploadRoutes);
+app.use("/api/portal", portalRoutes);
 
 app.use((error, _req, res, _next) => {
   res.status(error.status || 500).json({ message: error.message || "Server error" });
@@ -36,6 +40,7 @@ if (!process.env.JWT_SECRET) {
 
 mongoose
   .connect(process.env.MONGODB_URI)
+  .then(() => Promise.all([Admin.init(), PortalDocument.init()]))
   .then(() => {
     app.listen(PORT, () => console.log(`Thinkly API running on http://localhost:${PORT}`));
   })

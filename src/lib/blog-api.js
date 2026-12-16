@@ -2,24 +2,24 @@ import { POSTS } from "./blog-data";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-const TOKEN_KEY = "thinkly_admin_token";
+const tokenKey = (role) => `thinkly_${role}_token`;
 
-export function getToken() {
+export function getToken(role = "admin") {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  return window.localStorage.getItem(tokenKey(role));
 }
 
-export function setToken(token) {
-  if (!token) throw new Error("Token nahi mila");
-  window.localStorage.setItem(TOKEN_KEY, token);
+export function setToken(token, role = "admin") {
+  if (!token) throw new Error("Login response did not include a session");
+  window.localStorage.setItem(tokenKey(role), token);
 }
 
-export function clearToken() {
-  window.localStorage.removeItem(TOKEN_KEY);
+export function clearToken(role = "admin") {
+  window.localStorage.removeItem(tokenKey(role));
 }
 
 export function isAuthError(error) {
-  return /login|session/i.test(String(error?.message || ""));
+  return error?.status === 401 || error?.status === 403;
 }
 
 async function parseResponse(res) {
@@ -41,8 +41,8 @@ export async function publicRequest(path, options = {}) {
   return parseResponse(res);
 }
 
-export async function adminRequest(path, options = {}) {
-  const token = getToken();
+export async function portalRequest(role, path, options = {}) {
+  const token = getToken(role);
   return publicRequest(path, {
     ...options,
     headers: {
@@ -50,6 +50,10 @@ export async function adminRequest(path, options = {}) {
       ...(options.headers || {}),
     },
   });
+}
+
+export function adminRequest(path, options) {
+  return portalRequest("admin", path, options);
 }
 
 export async function uploadImage(file) {

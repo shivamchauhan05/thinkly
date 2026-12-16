@@ -6,13 +6,13 @@ import Footer from "@/components/Footer";
 
 export default function SiteChrome({ children }) {
   const pathname = usePathname();
-  const isAdmin = pathname?.startsWith("/admin");
+  const isPortal = /^\/(admin|intern)(\/|$)/.test(pathname || "");
 
   return (
     <>
-      {!isAdmin && <Navbar />}
+      {!isPortal && <Navbar />}
       {children}
-      {!isAdmin && <Footer />}
+      {!isPortal && <Footer />}
     </>
   );
 }

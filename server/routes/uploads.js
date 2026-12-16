@@ -1,7 +1,7 @@
 import express from "express";
 import multer from "multer";
 import { v2 as cloudinary } from "cloudinary";
-import { authRequired } from "../middleware/auth.js";
+import { adminRequired } from "../middleware/auth.js";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -23,7 +23,7 @@ const upload = multer({
 
 const router = express.Router();
 
-router.post("/", authRequired, upload.single("file"), async (req, res) => {
+router.post("/", adminRequired, upload.single("file"), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ message: "Image file required" });

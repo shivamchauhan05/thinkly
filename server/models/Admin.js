@@ -15,6 +15,9 @@ const adminSchema = new mongoose.Schema(
       required: true,
       select: false,
     },
+    role: { type: String, enum: ["admin", "intern"], default: "admin" },
+    name: { type: String, trim: true, maxlength: 120 },
+    domain: { type: String, trim: true, maxlength: 120 },
   },
   { timestamps: true },
 );

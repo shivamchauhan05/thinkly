@@ -15,6 +15,7 @@ const LINKS = {
   Platform: [
     { label: "Home", href: "/" },
     { label: "Internship", href: "/internship" },
+    { label: "Intern Login", href: "/intern/login" },
     { label: "Certificate", href: "/certificate" },
     { label: "Project", href: "/project" },
   ],

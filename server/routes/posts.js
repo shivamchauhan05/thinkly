@@ -1,7 +1,7 @@
 import express from "express";
 import Post from "../models/Post.js";
 import { BLOG_SITES, DEFAULT_BLOG_SITE } from "../blog-sites.mjs";
-import { authRequired } from "../middleware/auth.js";
+import { adminRequired } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -87,7 +87,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-router.get("/admin", authRequired, async (_req, res) => {
+router.get("/admin", adminRequired, async (_req, res) => {
   try {
     const posts = await Post.find().sort({ createdAt: -1 }).lean();
     res.json(posts);
@@ -96,7 +96,7 @@ router.get("/admin", authRequired, async (_req, res) => {
   }
 });
 
-router.get("/admin/:id", authRequired, async (req, res) => {
+router.get("/admin/:id", adminRequired, async (req, res) => {
   try {
     const post = await Post.findById(req.params.id).lean();
     if (!post) return res.status(404).json({ message: "Post not found" });
@@ -118,7 +118,7 @@ router.get("/:slug", async (req, res) => {
   }
 });
 
-router.post("/", authRequired, async (req, res) => {
+router.post("/", adminRequired, async (req, res) => {
   try {
     const body = req.body || {};
     if (!body.title || !String(body.title).trim()) {
@@ -157,7 +157,7 @@ router.post("/", authRequired, async (req, res) => {
   }
 });
 
-router.put("/:id", authRequired, async (req, res) => {
+router.put("/:id", adminRequired, async (req, res) => {
   try {
     const body = req.body || {};
     if (body.title !== undefined && !String(body.title).trim()) {
@@ -209,7 +209,7 @@ router.put("/:id", authRequired, async (req, res) => {
   }
 });
 
-router.delete("/:id", authRequired, async (req, res) => {
+router.delete("/:id", adminRequired, async (req, res) => {
   try {
     const post = await Post.findByIdAndDelete(req.params.id);
     if (!post) return res.status(404).json({ message: "Post not found" });

@@ -209,7 +209,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
           body: JSON.stringify(payload),
         });
       }
-      router.push("/admin");
+      router.push("/admin/posts");
       router.refresh();
     } catch (err) {
       if (isAuthError(err)) {
@@ -226,7 +226,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
     if (!window.confirm("Are you sure you want to delete this article?")) return;
     try {
       await adminRequest(`/api/posts/${postId}`, { method: "DELETE" });
-      router.push("/admin");
+      router.push("/admin/posts");
       router.refresh();
     } catch (err) {
       if (isAuthError(err)) {
@@ -253,7 +253,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');`}</style>
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
         <Link
-          href="/admin"
+          href="/admin/posts"
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -707,7 +707,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
             <button type="submit" disabled={saving} style={primaryButton}>
               <Save size={16} /> {saving ? "Saving..." : postId ? "Save changes" : "Publish article"}
             </button>
-            <Link href="/admin" style={{ ...ghostButton, textDecoration: "none" }}>
+            <Link href="/admin/posts" style={{ ...ghostButton, textDecoration: "none" }}>
               Cancel
             </Link>
           </div>
