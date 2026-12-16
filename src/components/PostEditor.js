@@ -13,8 +13,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { CATEGORIES } from "@/lib/blog-data";
-import { BLOG_SITE_LABELS, DEFAULT_BLOG_SITE } from "../../server/blog-sites.mjs";
-import { adminRequest, clearToken, isAuthError, uploadImage } from "@/lib/blog-api";
+import { BLOG_SITES, BLOG_SITE_LABELS, DEFAULT_BLOG_SITE } from "../../server/blog-sites.mjs";
+import { INTERN_POSTS_API, clearToken, isAuthError, portalRequest, uploadImage } from "@/lib/blog-api";
 import {
   pageStyle,
   panelStyle,
@@ -54,8 +54,13 @@ const blockTypes = [
   ["image", "Image"],
 ];
 
-export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) {
+export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE, role = "admin" }) {
   const router = useRouter();
+  const isAdmin = role === "admin";
+  const listPath = `/${role}/posts`;
+  const loginPath = `/${role}/login`;
+  const writePath = isAdmin ? "/api/posts" : INTERN_POSTS_API;
+  const readPath = isAdmin ? "/api/posts/admin" : INTERN_POSTS_API;
   const [form, setForm] = useState(() => ({ ...emptyPost, sites: [initialSite] }));
   const [slugTouched, setSlugTouched] = useState(false);
   const [loading, setLoading] = useState(Boolean(postId));
@@ -63,11 +68,14 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingBlock, setUploadingBlock] = useState(null);
   const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     if (!postId) return;
-    adminRequest(`/api/posts/admin/${postId}`)
+    let current = true;
+    portalRequest(role, `${readPath}/${postId}`)
       .then((data) => {
+        if (!current) return;
         setForm({
           ...emptyPost,
           ...data,
@@ -80,15 +88,17 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
         setSlugTouched(true);
       })
       .catch((err) => {
+        if (!current) return;
         if (isAuthError(err)) {
-          clearToken();
-          router.replace("/admin/login");
+          clearToken(role);
+          router.replace(loginPath);
           return;
         }
-        setError(err.message);
+        setLoadError(err.message);
       })
-      .finally(() => setLoading(false));
-  }, [postId, router]);
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [postId, readPath, role, loginPath, router]);
 
   function setField(key, value) {
     setForm((current) => {
@@ -141,12 +151,12 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
     setBusy(true);
     setError("");
     try {
-      const data = await uploadImage(file);
+      const data = await uploadImage(file, role);
       onSuccess(data);
     } catch (err) {
       if (isAuthError(err)) {
-        clearToken();
-        router.replace("/admin/login");
+        clearToken(role);
+        router.replace(loginPath);
         return;
       }
       setError(err.message);
@@ -198,23 +208,16 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
           return { type: block.type, text: block.text || "" };
         }),
       };
-      if (postId) {
-        await adminRequest(`/api/posts/${postId}`, {
-          method: "PUT",
-          body: JSON.stringify(payload),
-        });
-      } else {
-        await adminRequest("/api/posts", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-      }
-      router.push("/admin/posts");
+      await portalRequest(role, postId ? `${writePath}/${postId}` : writePath, {
+        method: postId ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+      router.push(listPath);
       router.refresh();
     } catch (err) {
       if (isAuthError(err)) {
-        clearToken();
-        router.replace("/admin/login");
+        clearToken(role);
+        router.replace(loginPath);
         return;
       }
       setError(err.message);
@@ -225,13 +228,13 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
   async function handleDelete() {
     if (!window.confirm("Are you sure you want to delete this article?")) return;
     try {
-      await adminRequest(`/api/posts/${postId}`, { method: "DELETE" });
-      router.push("/admin/posts");
+      await portalRequest(role, `${writePath}/${postId}`, { method: "DELETE" });
+      router.push(listPath);
       router.refresh();
     } catch (err) {
       if (isAuthError(err)) {
-        clearToken();
-        router.replace("/admin/login");
+        clearToken(role);
+        router.replace(loginPath);
         return;
       }
       setError(err.message);
@@ -241,9 +244,18 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
   if (loading) {
     return (
       <main style={{ ...pageStyle, display: "grid", placeItems: "center" }}>
-        <p style={{ color: "#94A3B8", fontFamily: "monospace" }}>
+        <p style={{ color: "#506382", fontFamily: "monospace" }}>
           {"// Loading article..."}
         </p>
+      </main>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <main style={pageStyle}>
+        <p role="alert" style={{ color: "#AB2840", marginBottom: 14 }}>{loadError}</p>
+        <Link href={listPath} style={ghostButton}><ArrowLeft size={15} /> Back to Blog Manager</Link>
       </main>
     );
   }
@@ -253,18 +265,18 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');`}</style>
       <div style={{ maxWidth: 900, margin: "0 auto" }}>
         <Link
-          href="/admin/posts"
+          href={listPath}
           style={{
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
-            color: "#94A3B8",
+            color: "#506382",
             fontSize: 13,
             textDecoration: "none",
             marginBottom: 24,
           }}
         >
-          <ArrowLeft size={15} /> Back to dashboard
+          <ArrowLeft size={15} /> Back to Blog Manager
         </Link>
 
         <div
@@ -281,11 +293,11 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
             <h1 style={{ fontSize: 30, fontWeight: 900, margin: "0 0 8px" }}>
               {postId ? "Edit article" : "New article"}
             </h1>
-            <p style={{ color: "#94A3B8", fontSize: 14, margin: 0 }}>
+            <p style={{ color: "#506382", fontSize: 14, margin: 0 }}>
               Fill in all the details for this blog post.
             </p>
           </div>
-          {postId && (
+          {isAdmin && postId && (
             <button onClick={handleDelete} style={dangerButton}>
               <Trash2 size={15} /> Delete
             </button>
@@ -295,7 +307,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
         {error && (
           <p
             style={{
-              color: "#FCA5A5",
+              color: "#AB2840",
               background: "rgba(248,113,113,0.08)",
               border: "1px solid rgba(248,113,113,0.25)",
               borderRadius: 10,
@@ -310,7 +322,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
 
         <form onSubmit={handleSubmit}>
           <div style={{ ...panelStyle, marginBottom: 20 }}>
-            <h2 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 22px", color: "#F8FAFC" }}>
+            <h2 style={{ fontSize: 16, fontWeight: 800, margin: "0 0 22px", color: "#142745" }}>
               Basic details
             </h2>
             <div
@@ -390,7 +402,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                       maxHeight: 180,
                       objectFit: "cover",
                       borderRadius: 12,
-                      border: "1px solid rgba(255,255,255,0.1)",
+                      border: "1px solid #DFE8F6",
                     }}
                   />
                 )}
@@ -431,7 +443,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                   placeholder="5 min read"
                 />
               </div>
-              <div>
+              {isAdmin && <div>
                 <label style={labelStyle} htmlFor="post-author">Author</label>
                 <input
                   id="post-author"
@@ -440,7 +452,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                   style={inputStyle}
                   placeholder="Thinklyedu"
                 />
-              </div>
+              </div>}
               <div>
                 <label style={labelStyle} htmlFor="service-label">Related service label</label>
                 <input
@@ -469,7 +481,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                 <legend style={labelStyle}>Publishing websites</legend>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
                   {Object.entries(BLOG_SITE_LABELS).map(([site, label]) => (
-                    <label key={site} style={{ display: "flex", alignItems: "center", gap: 8, color: "#CBD5E1", fontSize: 14 }}>
+                    <label key={site} style={{ display: "flex", alignItems: "center", gap: 8, color: "#334869", fontSize: 14 }}>
                       <input
                         type="checkbox"
                         checked={form.sites.includes(site)}
@@ -477,32 +489,37 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                           "sites",
                           event.target.checked ? [...form.sites, site] : form.sites.filter((value) => value !== site),
                         )}
-                        style={{ width: 16, height: 16, accentColor: "#22C55E" }}
+                        style={{ width: 16, height: 16, accentColor: "#1d65eb" }}
                       />
                       {label}
                     </label>
                   ))}
+                  <button type="button" style={{ ...ghostButton, padding: "4px 9px", fontSize: 12 }}
+                    disabled={BLOG_SITES.every((site) => form.sites.includes(site))}
+                    onClick={() => setField("sites", [...BLOG_SITES])}>
+                    Select all {BLOG_SITES.length} websites
+                  </button>
                 </div>
               </fieldset>
               <div style={{ display: "flex", gap: 24, flexWrap: "wrap", gridColumn: "1 / -1" }}>
-                <label style={{ display: "flex", alignItems: "center", gap: 10, color: "#CBD5E1", fontSize: 14 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 10, color: "#334869", fontSize: 14 }}>
                   <input
                     type="checkbox"
                     checked={Boolean(form.published)}
                     onChange={(e) => setField("published", e.target.checked)}
-                    style={{ width: 16, height: 16, accentColor: "#22C55E" }}
+                    style={{ width: 16, height: 16, accentColor: "#1d65eb" }}
                   />
                   Published
                 </label>
-                <label style={{ display: "flex", alignItems: "center", gap: 10, color: "#CBD5E1", fontSize: 14 }}>
+                {isAdmin && <label style={{ display: "flex", alignItems: "center", gap: 10, color: "#334869", fontSize: 14 }}>
                   <input
                     type="checkbox"
                     checked={Boolean(form.featured)}
                     onChange={(e) => setField("featured", e.target.checked)}
-                    style={{ width: 16, height: 16, accentColor: "#22C55E" }}
+                    style={{ width: 16, height: 16, accentColor: "#1d65eb" }}
                   />
                   Featured article
-                </label>
+                </label>}
               </div>
             </div>
           </div>
@@ -518,7 +535,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                 marginBottom: 22,
               }}
             >
-              <h2 style={{ fontSize: 16, fontWeight: 800, margin: 0, color: "#F8FAFC" }}>
+              <h2 style={{ fontSize: 16, fontWeight: 800, margin: 0, color: "#142745" }}>
                 Article content
               </h2>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -542,8 +559,8 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                   style={{
                     padding: 18,
                     borderRadius: 12,
-                    background: "rgba(5,11,22,0.6)",
-                    border: "1px solid rgba(255,255,255,0.07)",
+                    background: "#F5F8FE",
+                    border: "1px solid #DFE8F6",
                   }}
                 >
                   <div
@@ -558,7 +575,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                   >
                     <span
                       style={{
-                        color: "#4ADE80",
+                        color: "#1d65eb",
                         fontSize: 11,
                         fontWeight: 700,
                         fontFamily: "'JetBrains Mono', ui-monospace, monospace",
@@ -675,7 +692,7 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
                             maxHeight: 220,
                             objectFit: "cover",
                             borderRadius: 12,
-                            border: "1px solid rgba(255,255,255,0.1)",
+                            border: "1px solid #DFE8F6",
                           }}
                         />
                       )}
@@ -705,9 +722,9 @@ export default function PostEditor({ postId, initialSite = DEFAULT_BLOG_SITE }) 
 
           <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
             <button type="submit" disabled={saving} style={primaryButton}>
-              <Save size={16} /> {saving ? "Saving..." : postId ? "Save changes" : "Publish article"}
+              <Save size={16} /> {saving ? "Saving..." : postId ? "Save changes" : form.published ? "Publish article" : "Save draft"}
             </button>
-            <Link href="/admin/posts" style={{ ...ghostButton, textDecoration: "none" }}>
+            <Link href={listPath} style={{ ...ghostButton, textDecoration: "none" }}>
               Cancel
             </Link>
           </div>

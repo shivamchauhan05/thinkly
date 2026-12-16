@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, GraduationCap, Lock } from "lucide-react";
 import { publicRequest, setToken } from "@/lib/blog-api";
-import { pageStyle, panelStyle, inputStyle, labelStyle, primaryButton } from "@/lib/admin-styles";
+import { inputStyle, labelStyle, primaryButton } from "@/lib/admin-styles";
+import { PortalBrand } from "./PortalShell";
 import styles from "./portal.module.css";
+import shellStyles from "./portal-shell.module.css";
 
 export default function PortalLogin({ role }) {
   const router = useRouter();
@@ -34,10 +36,18 @@ export default function PortalLogin({ role }) {
   }
 
   return (
-    <main style={{ ...pageStyle, display: "grid", placeItems: "center" }}>
-      <div style={{ width: "100%", maxWidth: 440 }}>
+    <main className={shellStyles.loginLayout}>
+      <aside className={shellStyles.loginBrand}>
+        <PortalBrand />
+        <div className={shellStyles.loginMark} aria-hidden="true"><GraduationCap size={105} strokeWidth={1.3} /></div>
+        <div className={shellStyles.loginBrandText}>
+          <strong>ThinklyEdu</strong>
+          <p>Learn. Grow. Excel.</p>
+        </div>
+      </aside>
+      <div className={shellStyles.loginBody}>
         <Link href="/" className={styles.back}><ArrowLeft size={15} /> Back to site</Link>
-        <div style={panelStyle}>
+        <div className={shellStyles.loginCard}>
           <h1 className={styles.title}>{isAdmin ? "Admin Login" : "Intern Login"}</h1>
           <p className={styles.muted}>{isAdmin ? "Manage blog posts, documents, and internships." : "Sign in with the account provided by your internship coordinator."}</p>
           <form onSubmit={handleSubmit} className={styles.stack}>

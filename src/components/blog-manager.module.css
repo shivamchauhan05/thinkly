@@ -1,9 +1,4 @@
-.container {
-  max-width: 1100px;
-  margin-inline: auto;
-}
-
-.header, .sectionHeader, .post {
+.sectionHeader, .post {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -11,31 +6,10 @@
   gap: 16px;
 }
 
-.header {
-  align-items: flex-start;
-  margin-bottom: 32px;
-}
-
-.header h1 {
-  margin: 0 0 8px;
-  font-size: clamp(28px, 4vw, 38px);
-  font-weight: 900;
-}
-
-.header p, .sectionHeader p, .details p, .empty {
+.sectionHeader p, .details p, .empty {
   margin: 0;
-  color: #94a3b8;
+  color: #506382;
   font-size: 14px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  color: #4ade80;
-  font: 12px 'JetBrains Mono', ui-monospace, monospace;
-  text-decoration: none;
 }
 
 .actions {
@@ -56,7 +30,7 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 8px;
-  color: #f8fafc;
+  color: #142745;
   font-size: 15px;
   font-weight: 700;
   text-decoration: none;
@@ -64,19 +38,19 @@
 }
 
 .jumpLink:hover, .jumpLink:focus-visible {
-  outline: 2px solid #4ade80;
+  outline: 2px solid #1d65eb;
   outline-offset: -2px;
 }
 
-.jumpLink svg { color: #4ade80; }
-.articleCount { color: #94a3b8; font-size: 13px; font-weight: 500; }
+.jumpLink svg { color: #1d65eb; }
+.articleCount { color: #506382; font-size: 13px; font-weight: 500; }
 .sections { display: grid; gap: 24px; }
 .site { scroll-margin-top: 24px; }
-.site:target { outline: 1px solid #22c55e; }
+.site:target { outline: 1px solid #1d65eb; }
 
 .sectionHeader h2 {
   margin: 0 0 4px;
-  color: #f8fafc;
+  color: #142745;
   font-size: 21px;
   font-weight: 800;
 }
@@ -93,9 +67,9 @@
 
 .post {
   padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, .07);
+  border: 1px solid #DFE8F6;
   border-radius: 12px;
-  background: rgba(5, 11, 22, .6);
+  background: #F5F8FE;
 }
 
 .details {
@@ -114,21 +88,21 @@
 
 .titleRow h3 {
   margin: 0;
-  color: #f8fafc;
+  color: #142745;
   font-size: 15px;
   font-weight: 700;
 }
 
-.live { background: rgba(34, 197, 94, .12); color: #4ade80; }
-.draft { background: rgba(148, 163, 184, .12); color: #cbd5e1; }
+.live { background: #dcf7eb; color: #126345; }
+.draft { background: rgba(148, 163, 184, .12); color: #485C7A; }
 
 .empty {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid rgba(255, 255, 255, .08);
+  border-top: 1px solid #DFE8F6;
 }
 
-.error { margin-bottom: 16px; color: #fca5a5; font-size: 13px; }
+.error { margin-bottom: 16px; color: #AB2840; font-size: 13px; }
 
 @media (max-width: 480px) {
   .post { padding: 12px; }

@@ -32,6 +32,7 @@ const postSchema = new mongoose.Schema(
       validate: (sites) => Array.isArray(sites) && sites.length > 0,
     },
     author: { type: String, default: "Thinklyedu" },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "Admin", immutable: true, select: false },
     service: { type: serviceSchema, default: { label: "", href: "" } },
     content: {
       type: [mongoose.Schema.Types.Mixed],
@@ -43,5 +44,6 @@ const postSchema = new mongoose.Schema(
 
 postSchema.index({ category: 1, published: 1 });
 postSchema.index({ sites: 1, published: 1 });
+postSchema.index({ createdBy: 1, createdAt: -1 });
 
 export default mongoose.models.Post || mongoose.model("Post", postSchema);

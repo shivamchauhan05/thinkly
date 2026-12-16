@@ -56,8 +56,10 @@ export function adminRequest(path, options) {
   return portalRequest("admin", path, options);
 }
 
-export async function uploadImage(file) {
-  const token = getToken();
+export const INTERN_POSTS_API = "/api/posts/intern/owned";
+
+export async function uploadImage(file, role = "admin") {
+  const token = getToken(role);
   const payload = new FormData();
   payload.append("file", file);
 

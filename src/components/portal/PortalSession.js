@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { clearToken, getToken, isAuthError, portalRequest } from "@/lib/blog-api";
 import { ghostButton, pageStyle } from "@/lib/admin-styles";
+import PortalShell from "./PortalShell";
 
 const Session = createContext(null);
 export const usePortalSession = () => useContext(Session);
@@ -41,7 +42,11 @@ function ProtectedPortal({ role, children }) {
     return () => { current = false; };
   }, [role, router, attempt]);
 
-  if (session) return <Session.Provider value={session}>{children}</Session.Provider>;
+  if (session) return (
+    <Session.Provider value={session}>
+      <PortalShell role={role} account={session}>{children}</PortalShell>
+    </Session.Provider>
+  );
 
   return (
     <main style={{ ...pageStyle, display: "grid", placeContent: "center", gap: 16 }}>

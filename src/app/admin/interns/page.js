@@ -37,7 +37,7 @@ export default function InternAccounts() {
   return (
     <PortalPage title="Intern Accounts" back={{ href: "/admin", label: "Admin dashboard" }}>
       <div className={styles.split}>
-        <section className={styles.panel}>
+        <section className={styles.panel} id="create-account">
           <h2 className={styles.sectionTitle}>Create intern account</h2>
           <form className={styles.stack} onSubmit={create}>
             <PortalField label="Full name" name="name" autoComplete="off" maxLength={120} required />

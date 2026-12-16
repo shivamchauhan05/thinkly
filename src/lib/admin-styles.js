@@ -1,27 +1,26 @@
 export const pageStyle = {
-  minHeight: "100vh",
-  background: "#050b16",
-  color: "#F1F5F9",
+  minHeight: "calc(100vh - 65px)",
+  background: "#F3F6FC",
+  color: "#101B38",
   fontFamily: "'Inter', -apple-system, sans-serif",
-  padding: "48px 24px 96px",
+  padding: "24px clamp(14px, 2.1vw, 32px) 48px",
 };
 
 export const panelStyle = {
-  background: "rgba(255,255,255,0.03)",
-  border: "1px solid rgba(255,255,255,0.08)",
-  borderRadius: 20,
-  padding: 28,
+  background: "#fff",
+  border: "1px solid #E0E8F6",
+  borderRadius: 14,
+  padding: 22,
 };
 
 export const inputStyle = {
   width: "100%",
-  background: "rgba(5,11,22,0.75)",
-  border: "1px solid rgba(255,255,255,0.12)",
+  background: "#F9FBFF",
+  border: "1px solid #CCD9ED",
   borderRadius: 10,
-  color: "#F8FAFC",
+  color: "#17284C",
   padding: "12px 14px",
   fontSize: 14,
-  outline: "none",
   boxSizing: "border-box",
 };
 
@@ -29,7 +28,7 @@ export const textareaStyle = { ...inputStyle, minHeight: 110, resize: "vertical"
 
 export const labelStyle = {
   display: "block",
-  color: "#94A3B8",
+  color: "#415574",
   fontSize: 12,
   fontWeight: 700,
   letterSpacing: "0.04em",
@@ -42,8 +41,8 @@ export const primaryButton = {
   alignItems: "center",
   justifyContent: "center",
   gap: 8,
-  background: "#22C55E",
-  color: "#06120B",
+  background: "#1760DE",
+  color: "#FFFFFF",
   border: "none",
   borderRadius: 10,
   padding: "12px 20px",
@@ -57,9 +56,9 @@ export const ghostButton = {
   alignItems: "center",
   justifyContent: "center",
   gap: 8,
-  background: "rgba(255,255,255,0.04)",
-  color: "#E2E8F0",
-  border: "1px solid rgba(255,255,255,0.12)",
+  background: "#FFFFFF",
+  color: "#254777",
+  border: "1px solid #D5E1F3",
   borderRadius: 10,
   padding: "12px 20px",
   fontSize: 14,
@@ -69,8 +68,8 @@ export const ghostButton = {
 
 export const dangerButton = {
   ...ghostButton,
-  color: "#FCA5A5",
-  border: "1px solid rgba(248,113,113,0.35)",
+  color: "#AB2840",
+  border: "1px solid #EAC6CF",
 };
 
 export const tagStyle = {

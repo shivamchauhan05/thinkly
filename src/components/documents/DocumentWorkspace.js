@@ -17,10 +17,10 @@ import { exportDocument, readImage } from "./document-export";
 const documentPath = "/api/portal/documents";
 const dashboard = { href: "/admin", label: "Admin dashboard" };
 
-export default function DocumentWorkspace({ type }) {
+export default function DocumentWorkspace({ type, startInCreateMode = false }) {
   const { label } = documentType(type);
   const records = usePortalData(documentPath);
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(() => startInCreateMode ? { fields: newDocumentFields(type) } : null);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const list = records.data?.filter((record) => record.type === type);

@@ -18,12 +18,12 @@ const statuses = {
   completed: "Completed",
 };
 
-export default function TaskBoard({ role }) {
+export default function TaskBoard({ role, initialFilter = "" }) {
   const admin = role === "admin";
   const account = usePortalSession();
   const path = admin ? "/api/portal/tasks" : "/api/portal/intern/tasks";
   const tasks = usePortalData(path, role);
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(Object.hasOwn(statuses, initialFilter) ? initialFilter : "");
   const visible = tasks.data?.filter((task) => !filter || task.status === filter);
 
   function update(task) {
@@ -31,7 +31,7 @@ export default function TaskBoard({ role }) {
   }
 
   return (
-    <PortalPage role={role} title={admin ? "Intern Tasks" : `Welcome, ${account.name || "intern"}`}
+    <PortalPage title={admin ? "Intern Tasks" : `Welcome, ${account.name || "intern"}`}
       subtitle={admin ? undefined : [account.domain, account.email].filter(Boolean).join(" · ")}
       back={admin ? { href: "/admin", label: "Admin dashboard" } : undefined}>
       <div className={admin ? styles.split : styles.stack}>
@@ -84,7 +84,7 @@ function AssignTask({ onCreated }) {
   }
 
   return (
-    <section className={styles.panel}>
+    <section className={styles.panel} id="assign-task">
       <h2 className={styles.sectionTitle}>Assign a task</h2>
       {accounts.error && <p role="alert" className={styles.error}>{accounts.error} <button onClick={accounts.refresh} style={ghostButton}>Retry</button></p>}
       {accounts.data?.length === 0 && <p className={styles.muted}><Link className={styles.alternate} href="/admin/interns">Create an intern account</Link></p>}

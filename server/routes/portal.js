@@ -3,6 +3,7 @@ import { adminRequired, internRequired } from "../middleware/auth.js";
 import { createIntern, listInterns } from "../controllers/interns.js";
 import { createTask, listInternTasks, listTasks, reviewTask, updateInternTask } from "../controllers/tasks.js";
 import { getDocument, listDocuments, saveDocument } from "../controllers/documents.js";
+import { getDashboard } from "../controllers/dashboard.js";
 
 const router = express.Router();
 
@@ -11,6 +12,7 @@ router.use((_req, res, next) => {
   next();
 });
 
+router.get("/dashboard", adminRequired, getDashboard);
 router.get("/interns", adminRequired, listInterns);
 router.post("/interns", adminRequired, createIntern);
 router.get("/tasks", adminRequired, listTasks);

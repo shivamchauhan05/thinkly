@@ -20,9 +20,9 @@ export function authRequired(req, res, next) {
   next();
 }
 
-export function requireRole(role) {
+export function requireRole(...roles) {
   return (req, res, next) => authRequired(req, res, () => {
-    if (req.account.role !== role) {
+    if (!roles.includes(req.account.role)) {
       return res.status(403).json({ message: "This account cannot access this portal" });
     }
     next();
