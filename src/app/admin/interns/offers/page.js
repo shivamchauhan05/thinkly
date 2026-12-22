@@ -5,9 +5,9 @@ import PortalPage from "@/components/portal/PortalPage";
 import PortalField from "@/components/portal/PortalField";
 import { usePortalData } from "@/components/portal/usePortalData";
 import s from "@/components/portal/portal.module.css";
-import { getToken } from "@/lib/blog-api";
+import { adminRequest } from "@/lib/blog-api";
 import { primaryButton } from "@/lib/admin-styles";
-import { offer, validRecipient } from "@/lib/offer.mjs";
+import { offer, validRecipient } from "../../../../../server/offer.mjs";
 
 export default function Offers() {
   const accounts = usePortalData("/api/portal/interns");
@@ -35,16 +35,14 @@ export default function Offers() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/intern-offers", {
+      const result = await adminRequest("/api/portal/intern-offers", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + getToken() },
         body: JSON.stringify({ recipient, note }),
       });
-      const result = await response.json();
-      if (response.ok && result.sent) setSent(recipient.email);
+      if (result.sent) setSent(recipient.email);
       else setError(result.message || "Check Brevo before retrying.");
-    } catch {
-      setError("Sending interrupted. Check Brevo before retrying.");
+    } catch (err) {
+      setError(err.status ? err.message : "Sending interrupted. Check Brevo before retrying.");
     } finally {
       setBusy(false);
     }

@@ -1,6 +1,7 @@
 ﻿import express from "express";
 import { adminRequired, internRequired } from "../middleware/auth.js";
 import { createIntern, listInterns } from "../controllers/interns.js";
+import { sendOffer } from "../controllers/offers.js";
 import { createTask, listInternTasks, listTasks, reviewTask, updateInternTask } from "../controllers/tasks.js";
 import { getDocument, listDocuments, saveDocument } from "../controllers/documents.js";
 import { getDashboard } from "../controllers/dashboard.js";
@@ -15,6 +16,7 @@ router.use((_req, res, next) => {
 router.get("/dashboard", adminRequired, getDashboard);
 router.get("/interns", adminRequired, listInterns);
 router.post("/interns", adminRequired, createIntern);
+router.post("/intern-offers", adminRequired, sendOffer);
 router.get("/tasks", adminRequired, listTasks);
 router.post("/tasks", adminRequired, createTask);
 router.patch("/tasks/:id", adminRequired, reviewTask);
