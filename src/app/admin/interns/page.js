@@ -35,7 +35,8 @@ export default function InternAccounts() {
   }
 
   return (
-    <PortalPage title="Intern Accounts" back={{ href: "/admin", label: "Admin dashboard" }}>
+    <PortalPage title="Intern Accounts" back={{ href: "/admin", label: "Admin dashboard" }}
+      action={<Link href="/admin/interns/offers" style={primaryButton}>Send offer emails</Link>}>
       <div className={styles.split}>
         <section className={styles.panel} id="create-account">
           <h2 className={styles.sectionTitle}>Create intern account</h2>
