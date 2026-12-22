@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight, Award, Bell, BriefcaseBusiness, ChevronDown, ClipboardList, ExternalLink,
-  FileText, GraduationCap, LayoutGrid, LogOut, Menu, Newspaper, Receipt, Search, Users, X,
+  FileText, GraduationCap, LayoutGrid, LogOut, Mail, Menu, Newspaper, Receipt, Search, Users, X,
 } from "lucide-react";
 import { clearToken } from "@/lib/blog-api";
 import styles from "./portal-shell.module.css";
@@ -14,6 +14,7 @@ const adminLinks = [
   ["Dashboard", "/admin", LayoutGrid],
   ["Blog Manager", "/admin/posts", Newspaper],
   ["Intern Accounts", "/admin/interns", Users],
+  ["Send Offer Emails", "/admin/interns/offers", Mail],
   ["Intern Tasks", "/admin/tasks", BriefcaseBusiness],
   ["Offer Letters", "/admin/documents/offer", FileText],
   ["Invoices & Receipts", "/admin/documents/invoice", Receipt],
@@ -41,6 +42,7 @@ export function PortalBrand({ href = "/", compact = false }) {
 }
 
 function selectedLink(pathname, href) {
+  if (href === "/admin/interns") return pathname === href;
   if (href === "/admin" || href === "/intern") return pathname === href;
   if (href === "/admin/documents/invoice" && pathname === "/admin/documents/receipt") return true;
   return pathname === href || pathname.startsWith(href + "/");
